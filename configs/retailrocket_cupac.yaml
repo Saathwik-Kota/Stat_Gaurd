@@ -1,0 +1,79 @@
+name: retailrocket_cupac
+salt: statguard_retailrocket_v1
+data_path: data/processed/users.parquet
+daily_data_path: data/processed/daily_exposure.parquet
+variants:
+  - name: control
+    weight: 0.5
+  - name: treatment
+    weight: 0.5
+control_variant: control
+treatment_variant: treatment
+primary_metric:
+  name: revenue_per_user
+  column: post_revenue_proxy
+  metric_type: continuous
+  cuped_covariate: pre_revenue_proxy
+guardrails:
+  - name: api_latency_ms
+    column: post_latency_ms
+    direction: higher_is_worse
+    margin: 15.0
+    alpha: 0.05
+  - name: bounce_rate
+    column: post_bounce_rate
+    direction: higher_is_worse
+    margin: 0.02
+    alpha: 0.05
+variance_reduction:
+  method: cupac_lightgbm
+  covariate_cols:
+    - pre_views
+    - pre_carts
+    - pre_transactions
+    - pre_cart_rate
+    - pre_unique_items
+    - pre_active_days
+    - pre_recency_days
+    - pre_revenue_proxy
+    - user_segment
+    - device_type
+  n_folds: 5
+  random_state: 42
+sequential:
+  method: msprt
+  alpha: 0.05
+  planned_looks: 21
+  min_sample_per_arm: 30
+  use_variance_reduction: true
+novelty:
+  enabled: true
+  min_exposure_days: 7
+  stabilization_threshold_ratio: 0.15
+  alpha: 0.05
+hte:
+  enabled: true
+  segment_cols:
+    - user_segment
+    - device_type
+    - noise_segment
+  feature_cols:
+    - pre_views
+    - pre_carts
+    - pre_transactions
+    - pre_cart_rate
+    - pre_unique_items
+    - pre_active_days
+    - pre_recency_days
+    - pre_revenue_proxy
+    - user_segment
+    - device_type
+  alpha: 0.05
+  use_dr_learner: true
+  n_folds: 5
+  random_state: 42
+srm_alpha: 0.001
+smd_threshold: 0.1
+winsorize_quantiles:
+  - 0.995
+  - 0.99

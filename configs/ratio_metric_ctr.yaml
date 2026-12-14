@@ -1,0 +1,58 @@
+name: ratio_metric_ctr
+salt: statguard_ctr_ratio_v1
+data_path: data/processed/users.parquet
+daily_data_path: data/processed/daily_exposure.parquet
+variants:
+  - name: control
+    weight: 0.5
+  - name: treatment
+    weight: 0.5
+control_variant: control
+treatment_variant: treatment
+primary_metric:
+  name: user_session_ctr
+  column: post_clicks
+  metric_type: ratio
+  numerator_col: post_clicks
+  denominator_col: post_views
+guardrails:
+  - name: api_latency_ms
+    column: post_latency_ms
+    direction: higher_is_worse
+    margin: 15.0
+    alpha: 0.05
+variance_reduction:
+  method: none
+  covariate_cols:
+    - pre_views
+    - pre_carts
+    - pre_cart_rate
+    - pre_revenue_proxy
+  n_folds: 5
+  random_state: 42
+sequential:
+  method: gst_obf
+  alpha: 0.05
+  planned_looks: 21
+  min_sample_per_arm: 30
+  use_variance_reduction: false
+novelty:
+  enabled: false
+hte:
+  enabled: true
+  segment_cols:
+    - user_segment
+    - device_type
+  feature_cols:
+    - pre_views
+    - pre_carts
+    - pre_cart_rate
+    - pre_revenue_proxy
+    - user_segment
+  alpha: 0.05
+  use_dr_learner: false
+srm_alpha: 0.001
+smd_threshold: 0.1
+winsorize_quantiles:
+  - 0.995
+  - 0.99
